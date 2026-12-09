@@ -1,0 +1,48 @@
+{
+  "id": "daily-folder-backup",
+  "schema_version": 1,
+  "name": "Daily Folder ZIP Backup",
+  "category": "Local Automation",
+  "description": "Compresses a sandboxed working directory into a date-stamped ZIP backup archive on a daily cron schedule.",
+  "tags": ["backup", "zip", "cron", "local"],
+  "required_credentials": [],
+  "setup_instructions": "Ensure data/sandbox/documents exists, then activate the workflow to run daily at 02:00 UTC or trigger manually.",
+  "example_input": {},
+  "expected_output": "Creates backups/documents-YYYY-MM-DD.zip inside your sandbox directory.",
+  "compatibility": "OpenFlow >= 0.1.0",
+  "settings": { "timeout_seconds": 120, "max_retries": 1, "notify_on_failure": true, "notify_on_success": false },
+  "definition": {
+    "nodes": [
+      {
+        "id": "cron_1",
+        "type": "trigger.cron",
+        "label": "Daily 02:00 UTC",
+        "position": { "x": 80, "y": 140 },
+        "config": { "cron": "0 2 * * *", "timezone": "UTC" }
+      },
+      {
+        "id": "date_1",
+        "type": "data.datetime",
+        "label": "Format Backup Date",
+        "position": { "x": 340, "y": 140 },
+        "config": { "format": "%Y-%m-%d" }
+      },
+      {
+        "id": "zip_1",
+        "type": "file.zip",
+        "label": "Compress Documents Folder",
+        "position": { "x": 620, "y": 140 },
+        "config": {
+          "operation": "compress",
+          "source_path": "documents",
+          "dest_path": "backups/documents-{{ $input.formatted }}.zip"
+        }
+      }
+    ],
+    "edges": [
+      { "id": "e1", "source": "cron_1", "target": "date_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e2", "source": "date_1", "target": "zip_1", "source_handle": "out", "target_handle": "in" }
+    ],
+    "groups": []
+  }
+}

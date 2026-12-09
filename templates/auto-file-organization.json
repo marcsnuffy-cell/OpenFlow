@@ -1,0 +1,50 @@
+{
+  "id": "auto-file-organization",
+  "schema_version": 1,
+  "name": "Automatic File Organization",
+  "category": "Local Automation",
+  "description": "Scans a sandboxed folder and organizes files into extension-based subfolders (starts in safe dry-run mode).",
+  "tags": ["files", "local", "organization"],
+  "required_credentials": [],
+  "setup_instructions": "Place sample files inside data/sandbox/inbox, run once in dry-run mode to inspect planned moves, then set dry_run=false.",
+  "example_input": {},
+  "expected_output": "Returns a list of files and their target extension subfolders.",
+  "compatibility": "OpenFlow >= 0.1.0",
+  "settings": { "timeout_seconds": 60, "max_retries": 0, "notify_on_failure": true, "notify_on_success": false },
+  "definition": {
+    "nodes": [
+      {
+        "id": "trigger_1",
+        "type": "trigger.manual",
+        "label": "Start Organizer",
+        "position": { "x": 80, "y": 140 },
+        "config": {}
+      },
+      {
+        "id": "organize_1",
+        "type": "file.organize",
+        "label": "Organize Inbox by Extension",
+        "position": { "x": 360, "y": 140 },
+        "config": { "directory": "inbox", "mode": "organize_by_extension", "dry_run": true }
+      },
+      {
+        "id": "summary_1",
+        "type": "logic.transform",
+        "label": "Summarize Actions",
+        "position": { "x": 660, "y": 140 },
+        "config": {
+          "mapping": {
+            "scanned_files": "{{ $input.count }}",
+            "dry_run": "{{ $input.dry_run }}",
+            "planned_actions": "{{ $input.actions }}"
+          }
+        }
+      }
+    ],
+    "edges": [
+      { "id": "e1", "source": "trigger_1", "target": "organize_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e2", "source": "organize_1", "target": "summary_1", "source_handle": "out", "target_handle": "in" }
+    ],
+    "groups": []
+  }
+}

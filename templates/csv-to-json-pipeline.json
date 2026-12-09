@@ -1,0 +1,64 @@
+{
+  "id": "csv-to-json-pipeline",
+  "schema_version": 1,
+  "name": "CSV-to-JSON Deduplicated Pipeline",
+  "category": "Data",
+  "description": "Parses CSV input, deduplicates rows by email, formats JSON, and writes the output into the sandbox folder.",
+  "tags": ["data", "csv", "json", "local"],
+  "required_credentials": [],
+  "setup_instructions": "Run directly with default sample CSV or provide a sandboxed CSV path in the CSV Reader node.",
+  "example_input": { "csv": "name,email\nAda,ada@example.com\nAda,ada@example.com\nGrace,grace@example.com" },
+  "expected_output": "Writes a clean deduplicated JSON file to sandbox/output/contacts.json.",
+  "compatibility": "OpenFlow >= 0.1.0",
+  "settings": { "timeout_seconds": 60, "max_retries": 0, "notify_on_failure": true, "notify_on_success": false },
+  "definition": {
+    "nodes": [
+      {
+        "id": "trigger_1",
+        "type": "trigger.manual",
+        "label": "Manual Start",
+        "position": { "x": 80, "y": 140 },
+        "config": {
+          "default_payload": {
+            "csv": "name,email\nAda Lovelace,ada@example.com\nAda Duplicate,ada@example.com\nGrace Hopper,grace@example.com"
+          }
+        }
+      },
+      {
+        "id": "csv_1",
+        "type": "data.csv_read",
+        "label": "Parse CSV",
+        "position": { "x": 340, "y": 140 },
+        "config": { "csv_text": "{{ $input.csv }}", "delimiter": "," }
+      },
+      {
+        "id": "dedup_1",
+        "type": "data.deduplicate",
+        "label": "Deduplicate by Email",
+        "position": { "x": 600, "y": 140 },
+        "config": { "items": "{{ $input.rows }}", "key_field": "email" }
+      },
+      {
+        "id": "json_1",
+        "type": "data.json_parse",
+        "label": "Stringify JSON",
+        "position": { "x": 860, "y": 140 },
+        "config": { "mode": "stringify", "source": "{{ $input.items }}" }
+      },
+      {
+        "id": "write_1",
+        "type": "file.write",
+        "label": "Save JSON Output",
+        "position": { "x": 1120, "y": 140 },
+        "config": { "path": "output/contacts.json", "content": "{{ $input.json }}", "mode": "overwrite" }
+      }
+    ],
+    "edges": [
+      { "id": "e1", "source": "trigger_1", "target": "csv_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e2", "source": "csv_1", "target": "dedup_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e3", "source": "dedup_1", "target": "json_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e4", "source": "json_1", "target": "write_1", "source_handle": "out", "target_handle": "in" }
+    ],
+    "groups": []
+  }
+}

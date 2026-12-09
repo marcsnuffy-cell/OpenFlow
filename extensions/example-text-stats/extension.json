@@ -1,0 +1,10 @@
+{
+  "id": "example-text-stats",
+  "name": "Text Statistics",
+  "version": "0.1.0",
+  "description": "Example local extension computing word, character, line, and reading-time statistics without network or filesystem access.",
+  "author": "OpenFlow Contributors",
+  "compatible_api": ">=0.1.0",
+  "permissions": ["none"],
+  "entrypoint": "node.py"
+}

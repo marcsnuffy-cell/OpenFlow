@@ -1,0 +1,55 @@
+{
+  "id": "webhook-to-discord",
+  "schema_version": 1,
+  "name": "Discord Notification from Webhook",
+  "category": "Webhooks",
+  "description": "Receives a JSON webhook payload, formats an alert message, forwards it to Discord, and returns a 202 JSON acknowledgement.",
+  "tags": ["webhook", "discord", "notifications"],
+  "required_credentials": ["discord_default (provider: discord, key: webhook_url)"],
+  "setup_instructions": "Store your Discord webhook URL in Credentials Vault as 'discord_default', activate the workflow, and POST JSON to /api/webhooks/discord-relay.",
+  "example_input": { "event": "deploy", "message": "v1.0.0 deployed successfully" },
+  "expected_output": "Posts the formatted message to Discord and responds with HTTP 202.",
+  "compatibility": "OpenFlow >= 0.1.0",
+  "settings": { "timeout_seconds": 30, "max_retries": 1, "notify_on_failure": true, "notify_on_success": false },
+  "definition": {
+    "nodes": [
+      {
+        "id": "hook_1",
+        "type": "trigger.webhook",
+        "label": "Incoming Webhook",
+        "position": { "x": 80, "y": 140 },
+        "config": { "path": "discord-relay", "auth_mode": "none" }
+      },
+      {
+        "id": "fmt_1",
+        "type": "data.text_format",
+        "label": "Format Alert",
+        "position": { "x": 360, "y": 140 },
+        "config": {
+          "template": "[{{ default($input.body.event, 'event') }}] {{ default($input.body.message, 'Webhook triggered') }}",
+          "operation": "trim"
+        }
+      },
+      {
+        "id": "discord_1",
+        "type": "productivity.discord_webhook",
+        "label": "Post to Discord",
+        "position": { "x": 640, "y": 140 },
+        "config": { "credential_name": "discord_default", "content": "{{ $input.text }}" }
+      },
+      {
+        "id": "resp_1",
+        "type": "network.webhook_response",
+        "label": "Acknowledge Webhook",
+        "position": { "x": 920, "y": 140 },
+        "config": { "status_code": 202, "body": { "accepted": true, "forwarded": true } }
+      }
+    ],
+    "edges": [
+      { "id": "e1", "source": "hook_1", "target": "fmt_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e2", "source": "fmt_1", "target": "discord_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e3", "source": "discord_1", "target": "resp_1", "source_handle": "out", "target_handle": "in" }
+    ],
+    "groups": []
+  }
+}

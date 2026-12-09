@@ -1,0 +1,61 @@
+{
+  "id": "local-ai-doc-summary",
+  "schema_version": 1,
+  "name": "Local AI Document Summarization (Optional Ollama)",
+  "category": "Optional AI",
+  "description": "Reads a local text document from the sandbox, summarizes it privately using a local Ollama model, and saves the summary.",
+  "tags": ["ai", "ollama", "local", "optional", "files"],
+  "required_credentials": [],
+  "setup_instructions": "Optional: Install Ollama locally (no cloud account required), pull llama3.2:3b, place notes.txt in data/sandbox/, and run.",
+  "example_input": {},
+  "expected_output": "Writes a concise summary to data/sandbox/notes-summary.md.",
+  "compatibility": "OpenFlow >= 0.1.0 + local Ollama",
+  "settings": { "timeout_seconds": 120, "max_retries": 0, "notify_on_failure": true, "notify_on_success": false },
+  "definition": {
+    "nodes": [
+      {
+        "id": "trigger_1",
+        "type": "trigger.manual",
+        "label": "Manual Trigger",
+        "position": { "x": 80, "y": 140 },
+        "config": {}
+      },
+      {
+        "id": "read_1",
+        "type": "file.read",
+        "label": "Read Document",
+        "position": { "x": 340, "y": 140 },
+        "config": { "path": "notes.txt" }
+      },
+      {
+        "id": "ollama_1",
+        "type": "ai.ollama",
+        "label": "Summarize with Ollama",
+        "position": { "x": 620, "y": 140 },
+        "config": {
+          "base_url": "http://127.0.0.1:11434",
+          "model": "llama3.2:3b",
+          "system_prompt": "Summarize the following document in 5 concise bullet points.",
+          "prompt": "{{ $input.content }}"
+        }
+      },
+      {
+        "id": "write_1",
+        "type": "file.write",
+        "label": "Save Summary",
+        "position": { "x": 900, "y": 140 },
+        "config": {
+          "path": "notes-summary.md",
+          "content": "# Summary\n\n{{ $input.response }}\n",
+          "mode": "overwrite"
+        }
+      }
+    ],
+    "edges": [
+      { "id": "e1", "source": "trigger_1", "target": "read_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e2", "source": "read_1", "target": "ollama_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e3", "source": "ollama_1", "target": "write_1", "source_handle": "out", "target_handle": "in" }
+    ],
+    "groups": []
+  }
+}

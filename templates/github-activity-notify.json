@@ -1,0 +1,49 @@
+{
+  "id": "github-activity-notify",
+  "schema_version": 1,
+  "name": "GitHub Repository Activity Notifications",
+  "category": "Developer",
+  "description": "Fetches recent GitHub repository releases or events and formats a concise notification payload.",
+  "tags": ["github", "developer", "slack", "cron"],
+  "required_credentials": ["github_token (optional for public repos)", "slack_webhook (optional)"],
+  "setup_instructions": "Update the GitHub API endpoint path to your repository and optionally configure a Slack webhook credential.",
+  "example_input": {},
+  "expected_output": "Retrieves recent repository events and summarizes the count.",
+  "compatibility": "OpenFlow >= 0.1.0",
+  "settings": { "timeout_seconds": 60, "max_retries": 1, "notify_on_failure": true, "notify_on_success": false },
+  "definition": {
+    "nodes": [
+      {
+        "id": "cron_1",
+        "type": "trigger.cron",
+        "label": "Hourly Check",
+        "position": { "x": 80, "y": 140 },
+        "config": { "cron": "0 * * * *", "timezone": "UTC" }
+      },
+      {
+        "id": "gh_1",
+        "type": "productivity.github_api",
+        "label": "Fetch Repo Events",
+        "position": { "x": 360, "y": 140 },
+        "config": { "endpoint": "/repos/fastapi/fastapi/releases", "method": "GET" }
+      },
+      {
+        "id": "transform_1",
+        "type": "logic.transform",
+        "label": "Prepare Summary",
+        "position": { "x": 660, "y": 140 },
+        "config": {
+          "mapping": {
+            "status_code": "{{ $input.status_code }}",
+            "event_count": "{{ len($input.data) }}"
+          }
+        }
+      }
+    ],
+    "edges": [
+      { "id": "e1", "source": "cron_1", "target": "gh_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e2", "source": "gh_1", "target": "transform_1", "source_handle": "out", "target_handle": "in" }
+    ],
+    "groups": []
+  }
+}

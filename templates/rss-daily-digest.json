@@ -1,0 +1,69 @@
+{
+  "id": "rss-daily-digest",
+  "schema_version": 1,
+  "name": "RSS-to-Email Daily Digest",
+  "category": "Productivity",
+  "description": "Fetches an RSS/Atom feed each morning, formats headlines into a digest, and sends it via SMTP email.",
+  "tags": ["rss", "email", "digest", "cron"],
+  "required_credentials": ["smtp_default (provider: smtp, keys: host, port, username, password)"],
+  "setup_instructions": "Create an 'smtp_default' credential in Credentials Vault, set your feed URL and recipient email, and activate.",
+  "example_input": {},
+  "expected_output": "Sends an email digest containing up to 10 latest headlines.",
+  "compatibility": "OpenFlow >= 0.1.0",
+  "settings": { "timeout_seconds": 90, "max_retries": 1, "notify_on_failure": true, "notify_on_success": false },
+  "definition": {
+    "nodes": [
+      {
+        "id": "cron_1",
+        "type": "trigger.cron",
+        "label": "Every Morning 08:00 UTC",
+        "position": { "x": 80, "y": 140 },
+        "config": { "cron": "0 8 * * *", "timezone": "UTC" }
+      },
+      {
+        "id": "rss_1",
+        "type": "network.rss_reader",
+        "label": "Fetch RSS Feed",
+        "position": { "x": 340, "y": 140 },
+        "config": { "url": "https://hnrss.org/frontpage", "limit": 10 }
+      },
+      {
+        "id": "loop_1",
+        "type": "logic.loop",
+        "label": "Format Headlines",
+        "position": { "x": 600, "y": 140 },
+        "config": {
+          "items": "{{ $input.items }}",
+          "item_expression": "- {{ $item.title }} ({{ $item.link }})",
+          "max_iterations": 20
+        }
+      },
+      {
+        "id": "format_1",
+        "type": "data.text_format",
+        "label": "Compose Digest Body",
+        "position": { "x": 860, "y": 140 },
+        "config": { "template": "Daily RSS Digest:\n\n{{ join('\\n', $input.results) }}", "operation": "trim" }
+      },
+      {
+        "id": "email_1",
+        "type": "productivity.smtp_email",
+        "label": "Send Digest Email",
+        "position": { "x": 1120, "y": 140 },
+        "config": {
+          "credential_name": "smtp_default",
+          "to": "you@example.com",
+          "subject": "Daily RSS Digest",
+          "body": "{{ $input.text }}"
+        }
+      }
+    ],
+    "edges": [
+      { "id": "e1", "source": "cron_1", "target": "rss_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e2", "source": "rss_1", "target": "loop_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e3", "source": "loop_1", "target": "format_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e4", "source": "format_1", "target": "email_1", "source_handle": "out", "target_handle": "in" }
+    ],
+    "groups": []
+  }
+}

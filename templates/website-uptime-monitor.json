@@ -1,0 +1,81 @@
+{
+  "id": "website-uptime-monitor",
+  "schema_version": 1,
+  "name": "Website Uptime Monitor",
+  "category": "Monitoring",
+  "description": "Checks a public URL every 5 minutes, evaluates HTTP status, and routes failures to an alert branch.",
+  "tags": ["monitoring", "http", "alerts", "interval"],
+  "required_credentials": ["discord_alerts (optional, if enabling Discord alert)"],
+  "setup_instructions": "Set your target URL in the HTTP Request node. Optionally wire the False branch to Discord/Slack/SMTP.",
+  "example_input": {},
+  "expected_output": "Logs healthy status when HTTP 200, or writes an incident report on non-200 / error.",
+  "compatibility": "OpenFlow >= 0.1.0",
+  "settings": { "timeout_seconds": 60, "max_retries": 1, "notify_on_failure": true, "notify_on_success": false },
+  "definition": {
+    "nodes": [
+      {
+        "id": "interval_1",
+        "type": "trigger.interval",
+        "label": "Every 5 Minutes",
+        "position": { "x": 80, "y": 180 },
+        "config": { "seconds": 300 }
+      },
+      {
+        "id": "http_1",
+        "type": "network.http_request",
+        "label": "Check Endpoint",
+        "position": { "x": 340, "y": 180 },
+        "config": {
+          "method": "GET",
+          "url": "https://example.com",
+          "timeout_seconds": 10,
+          "fail_on_status": false
+        }
+      },
+      {
+        "id": "if_1",
+        "type": "logic.if_else",
+        "label": "Is HTTP 200?",
+        "position": { "x": 620, "y": 180 },
+        "config": {
+          "left": "{{ $input.status_code }}",
+          "operator": "equals",
+          "right": "200"
+        }
+      },
+      {
+        "id": "ok_1",
+        "type": "logic.transform",
+        "label": "Record Healthy",
+        "position": { "x": 900, "y": 100 },
+        "config": { "mapping": { "healthy": true, "status": "{{ $nodes.http_1.status_code }}" } }
+      },
+      {
+        "id": "alert_1",
+        "type": "file.write",
+        "label": "Append Incident Log",
+        "position": { "x": 900, "y": 260 },
+        "config": {
+          "path": "logs/uptime-incidents.log",
+          "content": "ALERT: Endpoint returned status {{ $nodes.http_1.status_code }}\n",
+          "mode": "append"
+        }
+      },
+      {
+        "id": "err_1",
+        "type": "logic.error_handler",
+        "label": "Handle Network Error",
+        "position": { "x": 620, "y": 340 },
+        "config": { "fallback_message": "Website unreachable during uptime probe" }
+      }
+    ],
+    "edges": [
+      { "id": "e1", "source": "interval_1", "target": "http_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e2", "source": "http_1", "target": "if_1", "source_handle": "out", "target_handle": "in" },
+      { "id": "e3", "source": "http_1", "target": "err_1", "source_handle": "error", "target_handle": "in" },
+      { "id": "e4", "source": "if_1", "target": "ok_1", "source_handle": "true", "target_handle": "in" },
+      { "id": "e5", "source": "if_1", "target": "alert_1", "source_handle": "false", "target_handle": "in" }
+    ],
+    "groups": []
+  }
+}
