@@ -1,0 +1,17 @@
+# Optional Docker Compose configuration for self-hosted servers.
+# Local users do NOT need Docker; run ./scripts/dev.ps1 or ./scripts/dev.sh instead.
+services:
+  openflow-api:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      - OPENFLOW_HOST=0.0.0.0
+      - OPENFLOW_AUTH_REQUIRED=true
+      - OPENFLOW_ADMIN_PASSWORD=${OPENFLOW_ADMIN_PASSWORD:?Set OPENFLOW_ADMIN_PASSWORD in .env}
+    volumes:
+      - openflow-data:/data
+    restart: unless-stopped
+
+volumes:
+  openflow-data:
